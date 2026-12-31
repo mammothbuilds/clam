@@ -40,7 +40,13 @@
 
     <section id="claude-section" class="section" aria-labelledby="claude-heading">
       <h2 id="claude-heading">Connect to Claude</h2>
-      <details class="card service">
+      <div id="hosted-box" class="card hidden">
+        <p>This Clam is on the internet. An AI app connects to this address:</p>
+        <p><code id="hosted-at" class="copy-text"></code></p>
+        <p class="field-hint">The address is not the key. The key is the value of CLAM_KEY where this Clam is hosted. Clam does not show it. After "Lock my Clam" the address changes.</p>
+        <button type="button" id="leave-btn" class="btn">Sign out of this page</button>
+      </div>
+      <details id="local-claude" class="card service">
         <summary><span class="card-title">Claude Code</span> <span class="meta-line">the Code tab of the Claude app, and the claude command</span></summary>
         <div class="service-body">
           <ol class="steps">

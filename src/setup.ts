@@ -7,9 +7,21 @@ import { ActivityLog } from "./activity.js";
 import { Box } from "./box/box.js";
 import { loadMasterKey, masterKeyFromEnvironment } from "./box/master-key.js";
 import { Control } from "./control.js";
+import { readHosted } from "./hosted.js";
 import { Traps } from "./traps.js";
 
-export const PORT = Number(process.env.CLAM_PORT ?? 8787);
+/** Set when Clam runs on a server on the internet, not on a person's own computer. */
+export const HOSTED = (() => {
+  try {
+    return readHosted();
+  } catch (error) {
+    // One plain line, not a page of code, for whoever reads the host's log.
+    console.error(error instanceof Error ? error.message : "A hosted Clam could not read its settings.");
+    process.exit(1);
+  }
+})();
+
+export const PORT = HOSTED?.port ?? Number(process.env.CLAM_PORT ?? 8787);
 
 /** Where Clam itself is. */
 export const HOME = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
@@ -20,9 +32,9 @@ export function openBox(): { box: Box; surprise: boolean } {
   const file = join(folder, "clam.db");
   const boxExists = existsSync(file);
   const master =
-    process.platform === "win32" ? loadMasterKey(join(folder, "master.key"), boxExists) : masterKeyFromEnvironment();
+    process.platform === "win32" && !HOSTED ? loadMasterKey(join(folder, "master.key"), boxExists) : masterKeyFromEnvironment();
   const box = new Box(file, master.key);
-  return { box, surprise: box.fresh && process.platform === "win32" && !master.fresh };
+  return { box, surprise: box.fresh && process.platform === "win32" && !HOSTED && !master.fresh };
 }
 
 export function setUp() {

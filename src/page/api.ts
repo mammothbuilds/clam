@@ -128,6 +128,8 @@ export interface PageState {
   /** The experimental part. Missing when this Clam does not have it. */
   experimental?: import("../connections/outside.js").ExperimentalState;
   lock?: LockState;
+  /** Only on a hosted Clam: the address an AI app connects to. It is not the key. */
+  hostedAt?: string;
   waiting: WaitingItem[];
   alerts: TrapAlert[];
   /** Newest first, at most 200. */

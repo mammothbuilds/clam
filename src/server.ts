@@ -2,7 +2,7 @@
 // else runs, then offers exactly two tools.
 
 import { createHash, timingSafeEqual } from "node:crypto";
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from "@modelcontextprotocol/node";
 import {
   bearerAuthChallengeResponse,
@@ -15,6 +15,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Gate } from "./gate.js";
+import { cameOverHttps, sourceOf, Tries, type Hosted } from "./hosted.js";
 import type { PageDoor } from "./page/door.js";
 import type { Traps } from "./traps.js";
 
@@ -37,7 +38,11 @@ export interface ClamOptions {
   gate: Gate;
   /** Clam's own page. Left out, there is no page. */
   page?: PageDoor;
+  /** Set when Clam runs on a server on the internet. */
+  hosted?: Hosted;
 }
+
+const WRONG_KEYS = 10;
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
@@ -74,15 +79,40 @@ export function createClamServer(opts: ClamOptions): Server {
   const handle = toNodeHandler(mcp, { maxRequestBodySize: MAX_BODY_BYTES });
   const rightHost = localhostHostValidation();
   const rightOrigin = localhostOriginValidation();
+  const { hosted } = opts;
+  const wrongKeys = new Tries(WRONG_KEYS);
+  /** On the internet: https only, Clam's own name only, and no web page may call the AI's door. */
+  const hostedOk = (req: IncomingMessage, res: ServerResponse): boolean => {
+    const refuse = (status: number) => (res.writeHead(status, { "cache-control": "no-store" }).end(), false);
+    if (!cameOverHttps(req.headers)) return refuse(400);
+    if (req.headers.host?.toLowerCase() !== hosted!.host) return refuse(421);
+    return true;
+  };
 
   const server = createServer(async (req, res) => {
     try {
+      // The host in front of Clam asks this to see that Clam is up. It says nothing else.
+      if (hosted && req.method === "GET" && req.url === "/health") {
+        res.writeHead(200, { "content-type": "text/plain", "cache-control": "no-store" }).end("ok");
+        return;
+      }
+      if (hosted && !hostedOk(req, res)) return;
       if (opts.page?.owns(req)) {
         await opts.page.handle(req, res);
         return;
       }
-      if (!rightHost(req, res) || !rightOrigin(req, res)) return;
+      if (!hosted && (!rightHost(req, res) || !rightOrigin(req, res))) return;
       if (await opts.page?.welcomeBack(req, res)) return;
+      // An AI app is not a web page. A request that says it comes from one is refused.
+      if (hosted && req.headers.origin !== undefined) {
+        res.writeHead(403).end();
+        return;
+      }
+      const source = hosted ? sourceOf(req.headers, req.socket.remoteAddress) : "";
+      if (hosted && wrongKeys.blocked(source)) {
+        res.writeHead(429, { "retry-after": "900" }).end();
+        return;
+      }
       const path = (req.url ?? "").split("?")[0]!;
       if (path !== door()) {
         if (opts.traps?.isAddress(path)) opts.traps.spring("address", "an unknown program");
@@ -93,6 +123,7 @@ export function createClamServer(opts: ClamOptions): Server {
       try {
         auth = await verifyBearerToken(req.headers.authorization, { verifier, expectedResource: address });
       } catch (error) {
+        if (hosted) wrongKeys.wrong(source);
         const no = bearerAuthChallengeResponse(error);
         res.writeHead(no.status, Object.fromEntries(no.headers)).end(await no.text());
         return;

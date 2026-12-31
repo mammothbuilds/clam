@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Clam</title>
+  <link rel="stylesheet" href="/clam.css">
+</head>
+<body>
+  <main class="main">
+    <section class="section">
+      <h1>Clam</h1>
+      <p>This Clam belongs to one person. To open it, type the owner's secret. It is the value of CLAM_OWNER_SECRET where this Clam is hosted.</p>
+      <form id="enter-form" autocomplete="off">
+        <p class="field"><label for="enter-secret">Owner's secret</label>
+          <input id="enter-secret" type="password" autocomplete="off" spellcheck="false" maxlength="400" required></p>
+        <button type="submit" class="btn" id="enter-btn">Open Clam</button>
+      </form>
+      <p id="enter-error" class="inline-warning" role="alert" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="/enter.js"></script>
+</body>
+</html>

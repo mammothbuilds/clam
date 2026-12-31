@@ -15,9 +15,10 @@ export const COOKIE = "clam_page";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const sign = (key: Buffer, body: string) => createHmac("sha256", key).update(`page-link:${body}`).digest("base64url");
 
-export function makePageLink(key: Buffer, port: number, now = Date.now()): string {
+/** `where` is the port on a person's own computer, or the whole https address of a hosted Clam. */
+export function makePageLink(key: Buffer, where: number | string, now = Date.now()): string {
   const body = `${now + LINK_MS}.${randomBytes(16).toString("base64url")}`;
-  return `http://${PAGE_HOST}:${port}/open?pass=${body}.${sign(key, body)}`;
+  return `${typeof where === "number" ? `http://${PAGE_HOST}:${where}` : where}/open?pass=${body}.${sign(key, body)}`;
 }
 
 export interface PageSession {
@@ -53,11 +54,22 @@ export class PagePasses {
 
     // Somebody who is already in keeps their place: a new link cannot push them out.
     if (alreadyIn) return null;
+    return this.letIn();
+  }
+
+  /** A new cookie value, for somebody who has just shown they may come in. */
+  letIn(): string {
     const cookie = randomBytes(32).toString("base64url");
-    this.#sessions.set(sha(cookie), { token: randomBytes(32).toString("base64url"), until: now + SESSION_MS });
+    this.#sessions.set(sha(cookie), { token: randomBytes(32).toString("base64url"), until: this.#now() + SESSION_MS });
     const oldest = this.#sessions.keys().next().value;
     if (this.#sessions.size > MAX_SESSIONS && oldest) this.#sessions.delete(oldest);
     return cookie;
+  }
+
+  /** Ends the session of this cookie. */
+  leave(cookieHeader: string | undefined): void {
+    const value = /(?:^|;\s*)clam_page=([\w-]{43})(?:;|$)/.exec(cookieHeader ?? "")?.[1];
+    if (value) this.#sessions.delete(sha(value));
   }
 
   check(cookieHeader: string | undefined): PageSession | null {

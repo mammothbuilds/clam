@@ -14,6 +14,10 @@
     actionBanner: document.getElementById("action-banner"),
     actionError: document.getElementById("action-error"),
     authBanner: document.getElementById("auth-banner"),
+    hostedBox: document.getElementById("hosted-box"),
+    hostedAt: document.getElementById("hosted-at"),
+    leaveBtn: document.getElementById("leave-btn"),
+    localClaude: document.getElementById("local-claude"),
     waitingSection: document.getElementById("waiting-section"),
     waitingList: document.getElementById("waiting-list"),
     trapSection: document.getElementById("trap-section"),
@@ -879,6 +883,10 @@
   }
 
   function renderAll(s) {
+    // A hosted Clam shows its address here. One on your own computer shows the steps for it.
+    el.hostedBox.classList.toggle("hidden", !s.hostedAt);
+    el.localClaude.classList.toggle("hidden", !!s.hostedAt);
+    setText(el.hostedAt, s.hostedAt || "");
     renderTitle(s);
     renderLock(s);
     renderHeader(s);
@@ -928,6 +936,11 @@
     }
     return fetch(path, opts).then(function (res) {
       if (res.status === 401) {
+        if (state && state.hostedAt) {
+          // A hosted Clam: back to where the owner types their secret.
+          window.location.replace("/");
+          throw new Error("auth");
+        }
         authFailed = true;
         el.authBanner.classList.remove("hidden");
         document.getElementById("main").classList.add("hidden");
@@ -1022,6 +1035,14 @@
   el.dialogUnlockNo.addEventListener("click", function () {
     closeDialog(el.dialogUnlock);
     pendingUnlockId = null;
+  });
+
+  el.leaveBtn.addEventListener("click", function () {
+    api("POST", "/api/leave", {}).then(function () {
+      window.location.replace("/");
+    }).catch(function () {
+      window.location.replace("/");
+    });
   });
 
   el.lockBtn.addEventListener("click", function () {

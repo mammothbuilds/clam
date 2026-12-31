@@ -1,5 +1,6 @@
 // Starts a whole Clam in memory for a test: box, log, limits, page and door.
 
+import type { Hosted } from "../src/hosted.js";
 import type { AddressInfo } from "node:net";
 import { createServer as createNetServer } from "node:net";
 import { ActivityLog } from "../src/activity.js";
@@ -40,13 +41,13 @@ export async function freePort(): Promise<number> {
   return port;
 }
 
-export async function openClam(opts: { tools?: AnyTool[]; accounts?: Account[]; box?: Box; folder?: string; scan?: ScanFn; now?: () => number; readOnly?: boolean; own?: boolean; key?: string; saveKey?: SaveKey; port?: number; providers?: { [P in Provider]: ProviderInfo }; places?: Places; lists?: Lists; practiceSignIn?: string } = {}) {
+export async function openClam(opts: { tools?: AnyTool[]; accounts?: Account[]; box?: Box; folder?: string; scan?: ScanFn; now?: () => number; readOnly?: boolean; own?: boolean; key?: string; saveKey?: SaveKey; port?: number; providers?: { [P in Provider]: ProviderInfo }; places?: Places; lists?: Lists; practiceSignIn?: string; hosted?: Hosted } = {}) {
   const port = opts.port ?? (await freePort());
   const box = opts.box ?? new Box(":memory:", Buffer.alloc(32, 7));
   const log = new ActivityLog(box);
   const control = new Control(box, log, { now: opts.now });
-  const signIn = new SignIn({ box, port, record: log.record, providers: opts.providers, now: opts.now, mayChange: !opts.readOnly });
-  const services = new Services({ box, port, record: log.record, signIn, places: opts.places, now: opts.now });
+  const signIn = new SignIn({ box, port, record: log.record, providers: opts.providers, now: opts.now, mayChange: !opts.readOnly, publicOrigin: opts.hosted?.origin });
+  const services = new Services({ box, port, record: log.record, signIn, places: opts.places, now: opts.now, publicOrigin: opts.hosted?.origin });
   const outside = new Outside({ box, record: log.record, services, lists: opts.lists ?? { registry: "http://127.0.0.1:9", apis: "http://127.0.0.1:9" }, allowLocal: true, now: opts.now });
   /** The services Clam's page was asked to open at, from a chat. */
   const shown: string[] = [];
@@ -61,8 +62,8 @@ export async function openClam(opts: { tools?: AnyTool[]; accounts?: Account[]; 
   const gate = new Gate({ tools, control, record: log.record, scan: opts.scan, approvals, traps, names });
   const lock = names && new Lock({ key: opts.key ?? KEY, names, traps, approvals, gate, record: log.record, saveKey: opts.saveKey });
   const pageKey = box.keyFor("page-link");
-  const page = new PageDoor({ port, passes: new PagePasses(pageKey), control, log, signIn, services, outside, approvals, traps, lock, pageKey, practiceSignIn: opts.practiceSignIn });
-  const server = createClamServer({ key: () => lock?.key ?? KEY, ...(lock ? { door: () => lock.door } : {}), port, traps, gate, page });
+  const page = new PageDoor({ port, passes: new PagePasses(pageKey), control, log, signIn, services, outside, approvals, traps, lock, pageKey, practiceSignIn: opts.practiceSignIn, hosted: opts.hosted });
+  const server = createClamServer({ key: () => lock?.key ?? KEY, ...(lock ? { door: () => lock.door } : {}), port, traps, gate, page, hosted: opts.hosted });
   await new Promise<void>((r) => server.listen(port, "127.0.0.1", r));
   return {
     port, box, log, control, pageKey, signIn, services, outside, shown, approvals, traps, gate, names, lock, tools,

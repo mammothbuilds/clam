@@ -139,6 +139,18 @@ To connect your own accounts, open **Add connections** on Clam's page. Each serv
 
 It searches two public lists: the official MCP registry and APIs.guru. 78,986 services are listed there, counted on 2026-12-29. Listed means it can be searched and connected. It does not mean tested. Clam makes the tools from what a service says it offers, and keeps only what reads. Each service gets its own key and nothing else, nothing is downloaded or run on your computer, and every answer is checked like any other. The details and the limits are in [docs/connections.md](docs/connections.md#experimental-connect-almost-anything).
 
+### Clam on a server (experimental)
+
+Clam can also run on a server on the internet instead of on your own computer, for example on Railway. Then its page opens only with an owner's secret, it answers over https only, and wrong tries are counted and stopped. It was deployed once to a private Railway project and attacked as a stranger would; every check passed.
+
+Know this before you use it:
+
+- **Your host can read everything.** The secrets are in the host's settings and the box of saved sign-ins is on the host's disk. On your own computer nobody else holds them.
+- **Signing in to Google and Microsoft from a hosted Clam has not been tried on the real services.**
+- There is no second sign-in step, and no outside security tester has checked it.
+
+How to set it up, and the full list of limits: [docs/hosting.md](docs/hosting.md).
+
 ## What it does not protect against
 
 - **It misses some private details.** Count on about 1 in 7 written in unusual ways getting through.

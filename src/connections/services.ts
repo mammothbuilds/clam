@@ -85,6 +85,8 @@ export interface ServicesOptions {
   signIn: SignIn;
   places?: Places;
   now?: () => number;
+  /** On a hosted Clam: its https address. */
+  publicOrigin?: string;
 }
 
 /** A service that is listed but that Clam cannot connect yet. Never shown as working. */
@@ -160,7 +162,7 @@ export class Services {
         way: "sign_in",
         needs: "number",
         sees: "Reads email, the calendar and files. Changes nothing.",
-        steps: microsoftSteps(port),
+        steps: microsoftSteps(this.#opts.publicOrigin ?? `http://localhost:${port}`),
         connections: signedIn.filter((c) => c.provider === "microsoft"),
       },
       {
@@ -172,7 +174,7 @@ export class Services {
         needs: "number_and_secret",
         sees: "Reads leads, contacts, accounts and deals. Changes nothing.",
         note: "For now Clam connects Zoho and checks that it answers. An AI cannot read it through Clam yet.",
-        steps: zohoSteps(port),
+        steps: zohoSteps(this.#opts.publicOrigin ?? `http://localhost:${port}`),
         connections: of("zoho"),
       },
       {
@@ -458,7 +460,7 @@ export class Services {
 
   /** True when the address is the one Zoho sends the browser back to. */
   returning(host: string | undefined, path: string): boolean {
-    return path === "/connect/zoho/done" && host?.toLowerCase() === `localhost:${this.#opts.port}`;
+    return path === "/connect/zoho/done" && host?.toLowerCase() === (this.#opts.publicOrigin ? new URL(this.#opts.publicOrigin).host : `localhost:${this.#opts.port}`);
   }
 
   /** True when this browser really started a sign-in here, also when that sign-in then failed. */
@@ -618,7 +620,7 @@ export class Services {
   }
 
   #back(): string {
-    return `http://localhost:${this.#opts.port}/connect/zoho/done`;
+    return `${this.#opts.publicOrigin ?? `http://localhost:${this.#opts.port}`}/connect/zoho/done`;
   }
 
   #room(service: string): void {
@@ -758,20 +760,20 @@ const GOOGLE_STEPS: ServiceStep[] = [
   { text: "Press Connect and sign in on Google's own page." },
 ];
 
-function microsoftSteps(port: number): ServiceStep[] {
+function microsoftSteps(here: string): ServiceStep[] {
   return [
     { text: "Open Microsoft's app registrations and press New registration. Name it Clam.", link: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" },
     { text: 'Under "Supported account types" pick "Accounts in any organizational directory and personal Microsoft accounts".' },
-    { text: 'Under "Redirect URI" pick "Public client/native" and paste this address, then press Register.', copy: `http://localhost:${port}/connect/microsoft/done` },
+    { text: 'Under "Redirect URI" pick "Public client/native" and paste this address, then press Register.', copy: `${here}/connect/microsoft/done` },
     { text: 'Copy the "Application (client) ID" from the next page and paste it below.' },
     { text: "Press Connect and sign in on Microsoft's own page." },
   ];
 }
 
-function zohoSteps(port: number): ServiceStep[] {
+function zohoSteps(here: string): ServiceStep[] {
   return [
     { text: "Open Zoho's API console, press Add Client and choose Server-based Applications.", link: "https://api-console.zoho.com/" },
-    { text: `Name it Clam. For Homepage URL type http://localhost:${port}. For Authorized Redirect URIs paste this address. Then press Create.`, copy: `http://localhost:${port}/connect/zoho/done` },
+    { text: `Name it Clam. For Homepage URL type ${here}. For Authorized Redirect URIs paste this address. Then press Create.`, copy: `${here}/connect/zoho/done` },
     { text: 'If your Zoho account is not on zoho.com (for example zoho.eu or zoho.in), open the app\'s Settings tab and switch on "Use the same OAuth credentials for all data centers".' },
     { text: "Copy the Client ID and the Client Secret and paste both below." },
     { text: "Press Connect and sign in on Zoho's own page." },

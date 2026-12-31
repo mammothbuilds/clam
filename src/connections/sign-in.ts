@@ -84,6 +84,8 @@ export interface SignInOptions {
   now?: () => number;
   /** Ask for permission to change things too. Left out, Clam asks to read only and refuses the rest itself. */
   mayChange?: boolean;
+  /** On a hosted Clam: its https address. The browser then comes back there after a sign-in. */
+  publicOrigin?: string;
 }
 
 export class SignIn {
@@ -220,7 +222,8 @@ export class SignIn {
 
   /** Which provider an address belongs to, or null when it is not a return address. */
   returning(host: string | undefined, path: string): Provider | null {
-    return NAMES.find((id) => path === `/connect/${id}/done` && host?.toLowerCase() === `${this.#info[id].backHost}:${this.#opts.port}`) ?? null;
+    const here = this.#opts.publicOrigin ? new URL(this.#opts.publicOrigin).host : undefined;
+    return NAMES.find((id) => path === `/connect/${id}/done` && host?.toLowerCase() === (here ?? `${this.#info[id].backHost}:${this.#opts.port}`)) ?? null;
   }
 
   /** True when this browser really started a sign-in here, also when that sign-in then failed. */
@@ -512,6 +515,7 @@ export class SignIn {
   // ─── The locked box ───────────────────────────────────────────────────────
 
   #back(id: Provider): string {
+    if (this.#opts.publicOrigin) return `${this.#opts.publicOrigin}/connect/${id}/done`;
     return `http://${this.#info[id].backHost}:${this.#opts.port}/connect/${id}/done`;
   }
 

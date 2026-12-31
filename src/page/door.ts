@@ -11,6 +11,7 @@ import { SignInError, type SignIn } from "../connections/sign-in.js";
 import { LockError, type Lock } from "../lock.js";
 import type { Traps } from "../traps.js";
 import type { PageState } from "./api.js";
+import { cameOverHttps, sourceOf, Tries, type Hosted } from "../hosted.js";
 import { COOKIE, makePageLink, PAGE_HOST, sameText, type PagePasses } from "./pass.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -19,6 +20,9 @@ const FILES: { [path: string]: { file: string; type: string } } = {
   "/clam.css": { file: "clam.css", type: "text/css; charset=utf-8" },
   "/clam.js": { file: "clam.js", type: "text/javascript; charset=utf-8" },
 };
+/** Only a hosted Clam has a door for its owner. */
+const ENTER = { page: "enter.html", script: "/enter.js" };
+const WRONG_SECRETS = 5;
 const SAFE_HEADERS = {
   "content-security-policy":
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
@@ -48,6 +52,8 @@ export interface PageDoorOptions {
   practiceSignIn?: string;
   /** Makes the way back in after a sign-in. */
   pageKey?: Buffer;
+  /** Set when Clam runs on a server: its page is then on the public address and opens with the owner's secret. */
+  hosted?: Hosted;
 }
 
 /** What it gives back is sent instead of the page state. */
@@ -57,11 +63,12 @@ export class PageDoor {
   readonly #opts: PageDoorOptions;
   readonly #origin: string;
   readonly #actions: Map<string, Action>;
+  readonly #wrongSecrets = new Tries(WRONG_SECRETS);
   #seenAt = 0;
 
   constructor(opts: PageDoorOptions) {
     this.#opts = opts;
-    this.#origin = `http://${PAGE_HOST}:${opts.port}`;
+    this.#origin = opts.hosted?.origin ?? `http://${PAGE_HOST}:${opts.port}`;
     const { control, signIn, services, outside, approvals, traps, lock } = opts;
     this.#actions = new Map<string, Action>([
       ["/api/stop", () => control.stop()],
@@ -100,14 +107,14 @@ export class PageDoor {
 
   /** The browser coming back from Google or Microsoft. False when the request is something else. */
   async welcomeBack(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-    const { signIn, services, pageKey, port } = this.#opts;
+    const { signIn, services, pageKey, port, hosted } = this.#opts;
     const url = new URL(req.url ?? "/", this.#origin);
     const provider = signIn?.returning(req.headers.host, url.pathname);
     const zoho = !provider && services?.returning(req.headers.host, url.pathname);
     if (!signIn || !pageKey || (!provider && !zoho) || req.method !== "GET") return false;
     for (const [name, value] of Object.entries(SAFE_HEADERS)) res.setHeader(name, value);
     if (provider ? await signIn.finish(provider, url.searchParams) : await services!.finish(url.searchParams)) {
-      res.writeHead(303, { location: makePageLink(pageKey, port) }).end();
+      res.writeHead(303, { location: makePageLink(pageKey, hosted?.origin ?? port) }).end();
     } else {
       res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
       res.end("Clam did not start this sign-in, or it took too long. Open Clam's page and press Connect again.");
@@ -117,17 +124,57 @@ export class PageDoor {
 
   /** True when the request was meant for the page's own address. */
   owns(req: IncomingMessage): boolean {
-    return req.headers.host?.toLowerCase() === `${PAGE_HOST}:${this.#opts.port}`;
+    const { hosted } = this.#opts;
+    if (!hosted) return req.headers.host?.toLowerCase() === `${PAGE_HOST}:${this.#opts.port}`;
+    // A hosted Clam has one name for everything, so the page is told apart by its paths.
+    const path = (req.url ?? "/").split("?")[0]!;
+    return req.headers.host?.toLowerCase() === hosted.host && (path in FILES || path === "/open" || path === "/enter" || path === ENTER.script || path.startsWith("/api/"));
+  }
+
+  /** The owner of a hosted Clam typing their secret. */
+  async #enter(req: IncomingMessage, res: ServerResponse, hosted: Hosted): Promise<void> {
+    const source = sourceOf(req.headers, req.socket.remoteAddress);
+    if (req.method !== "POST") return answer(res, 405, { error: "That is not allowed." });
+    if (req.headers.origin !== this.#origin || !/^application\/json\b/i.test(req.headers["content-type"] ?? "")) {
+      return answer(res, 403, { error: "That did not come from Clam's own page." });
+    }
+    if (this.#wrongSecrets.blocked(source)) return answer(res, 429, { error: "Too many wrong tries. Wait 15 minutes." });
+    let given: unknown;
+    try {
+      given = (JSON.parse(await readBody(req)) as { secret?: unknown }).secret;
+    } catch {
+      given = undefined;
+    }
+    if (typeof given !== "string" || given.length > 400 || !sameText(given, hosted.ownerSecret)) {
+      this.#wrongSecrets.wrong(source);
+      try {
+        this.#opts.log.record({ who: "somebody", tool: "page", result: "refused", why: "wrong_owner_secret" });
+      } catch {
+        // The log is broken, which stops Clam by itself. The answer stays the same.
+      }
+      // The same answer, as slowly, whatever was wrong with it.
+      await new Promise((r) => setTimeout(r, 400));
+      return answer(res, 401, { error: "That is not the owner's secret." });
+    }
+    res.setHeader("set-cookie", `${COOKIE}=${this.#opts.passes.letIn()}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200`);
+    answer(res, 200, { ok: true });
   }
 
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     for (const [name, value] of Object.entries(SAFE_HEADERS)) res.setHeader(name, value);
+    const { hosted } = this.#opts;
     const url = new URL(req.url ?? "/", this.#origin);
     const path = url.pathname;
+    if (hosted) {
+      if (!cameOverHttps(req.headers)) return answer(res, 400, { error: "Clam's page opens over https only." });
+      res.setHeader("strict-transport-security", "max-age=31536000");
+      res.setHeader("x-robots-tag", "noindex, nofollow");
+      if (path === "/enter") return this.#enter(req, res, hosted);
+    }
 
     if (req.method === "GET" && path === "/open") {
       const cookie = this.#opts.passes.enter(url.searchParams.get("pass") ?? "", this.#opts.passes.check(req.headers.cookie) !== null);
-      if (cookie) res.setHeader("set-cookie", `${COOKIE}=${cookie}; HttpOnly; SameSite=Strict; Path=/`);
+      if (cookie) res.setHeader("set-cookie", `${COOKIE}=${cookie}; HttpOnly; ${hosted ? "Secure; " : ""}SameSite=Strict; Path=/`);
       if (req.headers["sec-fetch-site"] === "cross-site") {
         // Coming from a sign-in, the browser holds the new cookie back until a page of ours asks.
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end('<!doctype html><meta http-equiv="refresh" content="0;url=/"><title>Clam</title>');
@@ -139,6 +186,15 @@ export class PageDoor {
     }
 
     const session = this.#opts.passes.check(req.headers.cookie);
+    if (hosted && req.method === "GET" && path === ENTER.script) {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(readFileSync(new URL("./public/enter.js", import.meta.url), "utf8"));
+      return;
+    }
+    if (hosted && !session && req.method === "GET" && path === "/") {
+      // Nobody is in: the only thing on show is where the owner types their secret.
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(readFileSync(new URL(`./public/${ENTER.page}`, import.meta.url), "utf8"));
+      return;
+    }
     const file = FILES[path];
     if (req.method === "GET" && file) {
       // The page itself holds nothing private. Without a session it says how to get in.
@@ -156,7 +212,7 @@ export class PageDoor {
       return answer(res, 200, this.#state());
     }
 
-    const action = this.#actions.get(path);
+    const action = hosted && path === "/api/leave" ? () => (this.#opts.passes.leave(req.headers.cookie), { ok: true }) : this.#actions.get(path);
     if (!action) return answer(res, 404, { error: "Clam cannot do that yet." });
     if (req.method !== "POST") return answer(res, 405, { error: "That is not allowed." });
     const token = req.headers["x-clam-page"];
@@ -192,6 +248,7 @@ export class PageDoor {
       services: services?.cards() ?? [],
       ...(outside ? { experimental: outside.state() } : {}),
       ...(lock ? { lock: lock.state() } : {}),
+      ...(this.#opts.hosted ? { hostedAt: `${this.#opts.hosted.origin}${lock?.door ?? "/mcp"}` } : {}),
       waiting: approvals?.waiting() ?? [],
       alerts: traps?.alerts() ?? [],
       activity: log.recent(),
