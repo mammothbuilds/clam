@@ -1,0 +1,7 @@
+{
+  "countedOn": "2026-12-29",
+  "mcp": 76457,
+  "apis": 2529,
+  "complete": true,
+  "how": "Counted by reading the two public lists to their end. MCP: active entries of the official MCP registry that give a streamable-http address starting with https, each address once. APIs: the entries of APIs.guru with a description at an https address, each name once."
+}

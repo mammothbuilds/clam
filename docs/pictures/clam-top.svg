@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">Clam: one guarded connection between your AI and everything else</title>
+  <desc id="d">On the left an AI app. In the middle Clam, drawn as a shell with a keyhole, in a circle. On the right email, calendar and files. The AI reaches them only through Clam.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #17243b; }
+    .bg { fill: #f5f7fb; }
+    .card { fill: #fff; stroke: #8c9cba; stroke-width: 2; }
+    .safe { fill: #e6f4f1; stroke: #367c70; stroke-width: 2; }
+    .shell { fill: #e6f4f1; stroke: #367c70; stroke-width: 5; stroke-linejoin: round; }
+    .rib { fill: none; stroke: #367c70; stroke-width: 4; stroke-linecap: round; }
+    .line { stroke: #367c70; stroke-width: 4; stroke-linecap: round; fill: none; }
+    .name { font-size: 96px; font-weight: 800; letter-spacing: -2px; }
+    .pitch { font-size: 34px; fill: #34445e; }
+    .label { font-size: 26px; font-weight: 700; }
+    .small { font-size: 22px; fill: #34445e; }
+    .teal { fill: #175c50; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f4fc; }
+      .bg { fill: #121926; }
+      .card { fill: #1c2738; stroke: #8193b3; }
+      .safe, .shell { fill: #16322f; stroke: #70afa3; }
+      .rib, .line { stroke: #70afa3; }
+      .pitch, .small { fill: #d5e0f3; }
+      .teal { fill: #a4e2d5; }
+    }
+  </style>
+  <rect class="bg" width="1280" height="640" rx="24"/>
+
+  <g transform="translate(88 92) scale(0.72)">
+    <circle cx="100" cy="100" r="91" fill="#2f8f80" stroke="#0c1116" stroke-width="10"/><path d="M84 162 L116 162 L122 149 C158 141 176 106 160 78 C152 58 132 52 124 60 C116 42 84 42 76 60 C68 52 48 58 40 78 C24 106 42 141 78 149 Z" fill="#ffffff" stroke="#0c1116" stroke-width="10" stroke-linejoin="round"/><circle cx="100" cy="98" r="15" fill="#0c1116"/><path d="M91 104 L109 104 L116 138 L84 138 Z" fill="#0c1116"/>
+  </g>
+  <text class="name" x="250" y="200">Clam</text>
+  <text class="pitch" x="92" y="282">One guarded connection between</text>
+  <text class="pitch" x="92" y="326">your AI and everything else.</text>
+
+  <rect class="card" x="92" y="420" width="250" height="130" rx="16"/>
+  <text class="label" x="124" y="476">Your AI</text>
+  <text class="small" x="124" y="512">sees two tools</text>
+
+  <path class="line" d="M342 485 H470"/>
+  <path class="line" d="M452 470 L470 485 L452 500"/>
+
+  <rect class="safe" x="470" y="400" width="340" height="170" rx="16"/>
+  <text class="label teal" x="502" y="450">Clam</text>
+  <text class="small" x="502" y="486">hides private details</text>
+  <text class="small" x="502" y="518">asks you before sending</text>
+  <text class="small" x="502" y="550">one button stops it all</text>
+
+  <path class="line" d="M810 485 H938"/>
+  <path class="line" d="M920 470 L938 485 L920 500"/>
+
+  <rect class="card" x="938" y="400" width="250" height="170" rx="16"/>
+  <text class="label" x="970" y="450">Your things</text>
+  <text class="small" x="970" y="486">email</text>
+  <text class="small" x="970" y="518">calendar</text>
+  <text class="small" x="970" y="550">files</text>
+
+  <g transform="translate(860 110)">
+    <rect class="safe" x="0" y="0" width="328" height="210" rx="16"/>
+    <text class="label teal" x="28" y="48">What the AI sees</text>
+    <text class="small" x="28" y="92">SSN: {{SSN_ab2cd}}</text>
+    <text class="small" x="28" y="128">Phone: {{PHONE_k4m2p}}</text>
+    <text class="small" x="28" y="164">Born: {{DATE_q7x1z}}</text>
+  </g>
+</svg>

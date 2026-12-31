@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a problem with Clam or its documentation.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Use made-up examples only. Never include real data, keys, or screenshots that contain them.**
+        If the problem could expose real data or let someone bypass a safeguard, follow SECURITY.md instead of posting here.
+        For a missed replacement you can show with made-up data, use the missed-detail form.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: List the steps using only made-up data. Do not paste logs or output from a connected service.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened instead?
+      description: Describe the result in your own words.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: What versions were you using?
+      description: Include Clam, Windows, Node.js, and the AI app if relevant. Leave out account and device names.

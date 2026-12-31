@@ -1,0 +1,34 @@
+{
+  "name": "clam",
+  "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "description": "One guarded connection between your AI and everything else.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "start:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1",
+    "page": "tsx src/open-page.ts",
+    "make-key": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-key.ps1",
+    "where": "tsx src/where.ts",
+    "connect-claude": "tsx src/connect-claude.ts",
+    "check-accounts": "tsx src/check-accounts.ts",
+    "take-google-file": "tsx src/take-google-file.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "tsx": "4.23.16",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  }
+}

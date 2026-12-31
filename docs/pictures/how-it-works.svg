@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="650" viewBox="0 0 448 416" role="img" aria-labelledby="title description">
+  <title id="title">How Clam works</title>
+  <desc id="description">The AI app sends a tool request to Clam. Clam calls a connected email, calendar, or file service and checks its reply. It replaces private details in checked replies before sending them to the app. It withholds replies it cannot check.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #17243b; }
+    .background { fill: #f5f7fb; }
+    .panel { fill: #fff; stroke: #8c9cba; }
+    .clam { fill: #e6f4f1; stroke: #367c70; }
+    .heading { font-size: 24px; font-weight: 700; }
+    .label { font-size: 21px; font-weight: 700; }
+    .body { font-size: 18px; fill: #34445e; }
+    .arrow { fill: none; stroke: #465b7c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f4fc; }
+      .background { fill: #121926; }
+      .panel { fill: #1c2738; stroke: #8193b3; }
+      .clam { fill: #16322f; stroke: #70afa3; }
+      .body { fill: #d5e0f3; }
+      .arrow { stroke: #b7c8e7; }
+    }
+  </style>
+  <rect class="background" width="448" height="416" rx="14"/>
+  <text class="heading" x="27" y="35">How Clam works</text>
+
+  <rect class="panel" x="14" y="52" width="420" height="68" rx="10"/>
+  <text class="label" x="27" y="78">AI app</text>
+  <text class="body" x="27" y="103">Find a tool or run a tool</text>
+
+  <text class="body" x="194" y="148" text-anchor="end">Tool request</text>
+  <path class="arrow" d="M208 126v31m-6-6 6 6 6-6"/>
+  <path class="arrow" d="M240 157v-31m-6 6 6-6 6 6"/>
+  <text class="body" x="254" y="148">Checked reply</text>
+
+  <rect class="panel clam" x="14" y="164" width="420" height="83" rx="10"/>
+  <text class="label" x="27" y="191">Clam</text>
+  <text class="body" x="27" y="214">Checks replies and replaces</text>
+  <text class="body" x="27" y="236">private details it recognizes</text>
+
+  <text class="body" x="194" y="275" text-anchor="end">Service request</text>
+  <path class="arrow" d="M208 253v31m-6-6 6 6 6-6"/>
+  <path class="arrow" d="M240 284v-31m-6 6 6-6 6 6"/>
+  <text class="body" x="254" y="275">Service reply</text>
+
+  <rect class="panel" x="14" y="291" width="420" height="66" rx="10"/>
+  <text class="label" x="27" y="317">Connected services</text>
+  <text class="body" x="27" y="341">Email, calendar, and files</text>
+
+  <text class="body" x="27" y="385">If Clam can’t check a reply,</text>
+  <text class="body" x="27" y="407">the app doesn’t get it.</text>
+</svg>

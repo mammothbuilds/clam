@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="clam-page" content="__PAGE_TOKEN__">
+  <title>Clam</title>
+  <link rel="stylesheet" href="/clam.css">
+</head>
+<body>
+  <header id="site-header" class="site-header">
+    <div class="site-header-inner">
+      <h1>Clam</h1>
+      <p id="status-line" class="status-line" aria-live="polite"></p>
+      <button type="button" id="stop-start-btn" class="btn btn-stop">Stop everything</button>
+    </div>
+  </header>
+
+  <div id="offline-banner" class="page-banner page-banner-error hidden" role="alert">
+    <p id="offline-text">Clam is not running</p>
+  </div>
+  <div id="auth-banner" class="page-banner page-banner-error hidden" role="alert">
+    <p id="auth-text">Open this page again from Clam.</p>
+  </div>
+
+  <div id="action-banner" class="page-banner page-banner-error hidden" role="alert">
+    <p id="action-error"></p>
+  </div>
+
+  <main id="main" class="main">
+    <section id="waiting-section" class="section hidden" aria-labelledby="waiting-heading">
+      <h2 id="waiting-heading">Needs your yes</h2>
+      <div id="waiting-list" class="list"></div>
+    </section>
+
+    <section id="trap-section" class="section hidden" aria-labelledby="trap-heading">
+      <h2 id="trap-heading">Trap went off</h2>
+      <div id="trap-list" class="list"></div>
+    </section>
+
+    <section id="claude-section" class="section" aria-labelledby="claude-heading">
+      <h2 id="claude-heading">Connect to Claude</h2>
+      <details class="card service">
+        <summary><span class="card-title">Claude Code</span> <span class="meta-line">the Code tab of the Claude app, and the claude command</span></summary>
+        <div class="service-body">
+          <ol class="steps">
+            <li>Keep Clam running.</li>
+            <li>Open a terminal in Clam's folder and run this once. It puts Clam in every Claude Code chat on this computer. The key stays in Clam's keeping and is not shown. <code class="copy-text">npm run connect-claude</code><button type="button" class="btn btn-quiet" data-action="copy" data-text="npm run connect-claude">Copy</button></li>
+            <li>Start a new chat and ask: What can you do with clam? Chats that were already open do not see it.</li>
+            <li>After "Lock my Clam", run it again, because Clam's address changes.</li>
+          </ol>
+          <p class="field-hint">What Clam lets through goes to Claude, which runs at Anthropic. That includes what it reads in the accounts you connect here.</p>
+          <p class="field-hint">The Chat tab of the Claude app is not listed, because it has not been seen working with Clam.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="connections-section" class="section" aria-labelledby="connections-heading">
+      <h2 id="connections-heading">Add connections</h2>
+      <p class="empty-hint">Pick a service. Clam shows the steps, you sign in at the service itself or paste its key here, and it shows as connected. Everything is read only.</p>
+      <div class="field">
+        <label for="service-search">Find a service</label>
+        <input type="search" id="service-search" autocomplete="off" spellcheck="false" placeholder="Google, Outlook, Zoho ...">
+      </div>
+      <div id="connections-list" class="list"></div>
+      <p id="connections-empty" class="empty-hint hidden">Clam does not list that one. Use "Add another service" with its MCP connector address.</p>
+      <p class="empty-hint">An AI that has Clam's key can read the accounts connected here: email, calendar and files. It cannot send, change or delete anything in them. With no account connected, it sees a made-up person.</p>
+    </section>
+
+    <section id="experimental-section" class="section hidden" aria-labelledby="experimental-heading">
+      <h2 id="experimental-heading">Experimental: connect almost anything</h2>
+      <p class="empty-hint"><span class="chip">Experimental, not tested by us</span></p>
+      <p id="experimental-count" class="empty-hint"></p>
+      <p class="empty-hint">These services are listed by others. Clam has not tried them. Clam stays in front as the guard: only reading, each service gets only its own key and never another connection's key or data, nothing is downloaded or run on this computer, and every answer is checked like any other. Only services that already run on the internet are listed, not programs to install.</p>
+      <div class="field field-check">
+        <input type="checkbox" id="experimental-on">
+        <label for="experimental-on">Switch the experimental part on</label>
+      </div>
+      <div id="experimental-body" class="hidden">
+        <form id="experimental-form" class="field">
+          <label for="experimental-search">Find a service by name</label>
+          <input type="search" id="experimental-search" autocomplete="off" spellcheck="false" maxlength="100" placeholder="weather, notes, github ...">
+          <button type="submit" class="btn">Search</button>
+        </form>
+        <p id="experimental-note" class="empty-hint hidden"></p>
+        <div id="experimental-results" class="list"></div>
+        <details class="service">
+          <summary><span class="card-title">Or paste an address</span></summary>
+          <div class="field">
+            <label for="experimental-kind">What the address is</label>
+            <select id="experimental-kind">
+              <option value="api">An API description (OpenAPI, JSON)</option>
+              <option value="mcp">An MCP server</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="experimental-name">A name for it</label>
+            <input type="text" id="experimental-name" autocomplete="off" spellcheck="false" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="experimental-address">Its web address (it must start with https)</label>
+            <input type="url" id="experimental-address" autocomplete="off" spellcheck="false" maxlength="2000">
+          </div>
+          <div class="field">
+            <label for="experimental-key">Its key, if it needs one (MCP server only; an API gets its key on its card, after adding)</label>
+            <input type="password" id="experimental-key" autocomplete="new-password" spellcheck="false" maxlength="2000">
+          </div>
+          <button type="button" class="btn" data-action="experimental-paste">Connect, read only</button>
+        </details>
+        <span id="experimental-error" class="field-error" role="alert"></span>
+        <div id="experimental-list" class="list"></div>
+      </div>
+    </section>
+
+    <section id="activity-section" class="section" aria-labelledby="activity-heading">
+      <h2 id="activity-heading">What the AIs did</h2>
+      <div id="log-warning" class="inline-warning hidden" role="alert">
+        <p id="log-warning-text">Something other than Clam changed this list, so do not trust it. Clam stopped itself.</p>
+      </div>
+      <div id="activity-list" class="list"></div>
+      <p id="activity-empty" class="empty-hint">Recent actions by connected AIs will appear here.</p>
+      <button type="button" id="activity-more" class="btn btn-quiet hidden">Show more</button>
+    </section>
+
+    <section id="lock-section" class="section hidden" aria-labelledby="lock-heading">
+      <h2 id="lock-heading">This Clam's own lock</h2>
+      <p id="lock-text"></p>
+      <p class="empty-hint">Keys, tool names, the address and traps are made on this computer. No other Clam has the same ones.</p>
+      <p id="lock-app" class="inline-warning hidden">Clam could not change the file .mcp.json, because it holds other connections too. Run "npm run where" and put that address in it.</p>
+      <button type="button" id="lock-btn" class="btn">Lock my Clam</button>
+    </section>
+
+    <section id="settings-section" class="section" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <form id="settings-form" class="settings-form">
+        <div class="field">
+          <label for="setting-per-minute">Most tool calls in one minute</label>
+          <input type="number" id="setting-per-minute" name="perMinute" min="1" max="120" required>
+          <span id="error-per-minute" class="field-error" role="alert"></span>
+          <span class="field-hint">1 to 120</span>
+        </div>
+        <div class="field">
+          <label for="setting-per-day">Most tool calls in one day</label>
+          <input type="number" id="setting-per-day" name="perDay" min="1" max="10000" required>
+          <span id="error-per-day" class="field-error" role="alert"></span>
+          <span class="field-hint">1 to 10000</span>
+        </div>
+        <div class="field field-check">
+          <input type="checkbox" id="setting-ask-send" name="askBeforeEverySend">
+          <label for="setting-ask-send">Ask before every email, not only the first to someone new</label>
+        </div>
+        <div class="field field-check">
+          <input type="checkbox" id="setting-ask-events" name="askBeforeEvents">
+          <label for="setting-ask-events">Ask before new calendar events</label>
+        </div>
+        <button type="submit" id="settings-save" class="btn" disabled>Save</button>
+        <span id="error-settings" class="field-error" role="alert"></span>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="dialog-start" class="dialog hidden" aria-labelledby="dialog-start-title">
+    <div class="dialog-panel">
+      <p id="dialog-start-title" class="dialog-title">Let AIs use Clam again?</p>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-start-yes" class="btn">Yes, start again</button>
+        <button type="button" id="dialog-start-no" class="btn btn-quiet">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-unlock" class="dialog hidden" aria-labelledby="dialog-unlock-title">
+    <div class="dialog-panel">
+      <p id="dialog-unlock-title" class="dialog-title">Turn this connection back on?</p>
+      <p id="dialog-unlock-detail" class="dialog-detail"></p>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-unlock-yes" class="btn">Turn it back on</button>
+        <button type="button" id="dialog-unlock-no" class="btn btn-quiet">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-lock" class="dialog hidden" aria-labelledby="dialog-lock-title">
+    <div class="dialog-panel">
+      <p id="dialog-lock-title" class="dialog-title">Make new keys, names and traps?</p>
+      <p id="dialog-lock-detail" class="dialog-detail"></p>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-lock-yes" class="btn">Lock my Clam</button>
+        <button type="button" id="dialog-lock-no" class="btn btn-quiet">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-disconnect" class="dialog hidden" aria-labelledby="dialog-disconnect-title">
+    <div class="dialog-panel">
+      <p id="dialog-disconnect-title" class="dialog-title">Disconnect this connection?</p>
+      <p id="dialog-disconnect-detail" class="dialog-detail"></p>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-disconnect-yes" class="btn">Disconnect</button>
+        <button type="button" id="dialog-disconnect-no" class="btn btn-quiet">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/clam.js"></script>
+</body>
+</html>

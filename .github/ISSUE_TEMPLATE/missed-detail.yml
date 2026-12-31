@@ -1,0 +1,37 @@
+name: Clam missed a private detail
+description: Show a detail Clam did not replace, using a made-up example.
+title: "[Missed detail]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Use made-up examples only. Never include real data, even in screenshots, attachments, or quoted replies.**
+        This form is public. If you think real data was exposed or the issue could let someone bypass a safeguard, follow SECURITY.md instead.
+  - type: textarea
+    id: made-up-input
+    attributes:
+      label: What made-up example did you try?
+      description: Write a short example from scratch. Use example.com or example.org for addresses and 555-01xx for phone numbers.
+    validations:
+      required: true
+  - type: input
+    id: missed
+    attributes:
+      label: What kind of detail should have been replaced?
+      description: For example, a birth date or phone number.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What did the AI app see in that made-up example?
+      description: Describe what stayed visible. Never paste replies from a real account.
+    validations:
+      required: true
+  - type: checkboxes
+    id: example-confirmation
+    attributes:
+      label: Before posting
+      options:
+        - label: I made up all the data in this report and did not include anything from a real account.
+          required: true

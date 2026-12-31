@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="525" viewBox="0 0 448 336" role="img" aria-labelledby="title description">
+  <title id="title">Before and after Clam checks a made-up email</title>
+  <desc id="description">Both versions say “Subject: Your records.” The original has a made-up SSN, phone number, and birth date. In the version the AI app sees, those values are SSN, phone, and birth date stand-ins in double braces.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #17243b; }
+    .background { fill: #f5f7fb; }
+    .before { fill: #fff; stroke: #8c9cba; }
+    .after { fill: #e6f4f1; stroke: #367c70; }
+    .heading { font-size: 24px; font-weight: 700; }
+    .label { font-size: 21px; font-weight: 700; }
+    .body { font-size: 19px; fill: #34445e; }
+    .stand-in { fill: #175c50; font-weight: 700; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f4fc; }
+      .background { fill: #121926; }
+      .before { fill: #1c2738; stroke: #8193b3; }
+      .after { fill: #16322f; stroke: #70afa3; }
+      .body { fill: #d5e0f3; }
+      .stand-in { fill: #a4e2d5; }
+    }
+  </style>
+  <rect class="background" width="448" height="336" rx="14"/>
+  <text class="heading" x="27" y="35">A made-up email</text>
+
+  <rect class="before" x="14" y="51" width="420" height="129" rx="10"/>
+  <text class="label" x="27" y="76">Email in</text>
+  <text class="body" x="27" y="100">Subject: Your records</text>
+  <text class="body" x="27" y="122">SSN: 000-12-3456</text>
+  <text class="body" x="27" y="144">Phone: 202-555-0142</text>
+  <text class="body" x="27" y="166">Birth date: February 3, 1994</text>
+
+  <rect class="after" x="14" y="193" width="420" height="129" rx="10"/>
+  <text class="label" x="27" y="218">What the AI app sees</text>
+  <text class="body" x="27" y="242">Subject: Your records</text>
+  <text class="body" x="27" y="264">SSN: <tspan class="stand-in">{{SSN_ab2cd}}</tspan></text>
+  <text class="body" x="27" y="286">Phone: <tspan class="stand-in">{{PHONE_cd3ef}}</tspan></text>
+  <text class="body" x="27" y="308">Birth date: <tspan class="stand-in">{{DOB_kn4me}}</tspan></text>
+</svg>
